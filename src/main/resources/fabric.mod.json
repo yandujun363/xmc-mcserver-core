@@ -17,6 +17,9 @@
 			"xmc.core.XmcMod"
 		]
 	},
+	"mixins": [
+		"xmc.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=0.17.3",
 		"fabric-api": "*",
