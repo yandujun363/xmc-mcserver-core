@@ -4,8 +4,9 @@ XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Mine
 服务端在 **25565 同一端口**上同时服务普通玩家和 Xray XMC 客户端。
 
 模组只注册两个 Configuration 状态通道（通道名可配置，默认 `xmc:data` / `xmc:pad`），
-并把数据通道上收到的字节与配置里的本地 TCP 端点做双向转发。它**没有 mixin**，
-不接管连接：登录、加密、Yggdrasil / 离线认证、白名单与封禁全部由 vanilla 负责。
+并把数据通道上收到的字节与配置里的本地 TCP 端点做双向转发。它只在压缩编码器上
+有一个 mixin：数据通道载荷固定写成 `dataLength=0` 的未压缩帧，不经过 zlib。登录、
+加密、Yggdrasil / 离线认证、白名单与封禁全部由 vanilla 负责。
 
 > 协议版本：Minecraft **1.21.1 = 网络协议 767**。
 >
@@ -16,12 +17,12 @@ XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Mine
 | 项目 | 取值 | 原因 |
 | --- | --- | --- |
 | `online-mode` | `true` | XMC 客户端要走 vanilla 的加密请求和 session join；离线模式没有加密请求 |
-| `network-compression-threshold` | `65536`（或 `-1`） | `65536` 让 padding（≤32767）和数据通道载荷（≤24 KiB）保持未压缩，大包照常压缩；`-1` 完全关闭压缩 |
+| `network-compression-threshold` | `65536`（或 `-1`） | 数据通道载荷固定走 `dataLength=0`，不参与压缩；`65536` 让 padding（≤32767）保持未压缩，其他大包照常压缩；`-1` 完全关闭压缩 |
 | `enforce-secure-profile` | `false` | Xray 客户端没有聊天签名密钥 |
 
 这三项都是 `server.properties` 里的设置，模组不会替你改。`online-mode` 不满足时
 启动日志会打 warning；`network-compression-threshold` 低于 `65536` 时会提示
-padding 会被压小。
+padding 会被压小（只影响 padding，数据通道不受影响）。
 
 ## 配置
 

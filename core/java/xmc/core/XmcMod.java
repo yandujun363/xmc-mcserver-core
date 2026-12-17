@@ -20,8 +20,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Mod entrypoint.
  *
- * <p>The mod registers two configuration-state channels and nothing else: no
- * mixin, no login interception, no authentication. Vanilla still owns the whole
+ * <p>The mod registers two configuration-state channels and only touches
+ * compression framing for the data channel: tunnel data payloads are written
+ * with dataLength 0 instead of being compressed. Vanilla still owns the whole
  * login and the configuration phase; a connection that starts sending on the
  * configured data channel is turned into a tunnel, everything else keeps its
  * vanilla path byte for byte.
@@ -144,10 +145,9 @@ public final class XmcMod implements ModInitializer {
 
     /**
      * The XMC client performs a real Minecraft login, so it needs the vanilla
-     * encryption request. Login compression is supported by the client
-     * (https://github.com/XTLS/Xray-core/pull/7402), but a low threshold
-     * compresses the padding frames away. Both are plain server settings; the
-     * mod never forces them.
+     * encryption request. Tunnel data payloads skip compression themselves, but
+     * a low threshold still compresses the padding frames away. These are plain
+     * server settings; the mod never forces them.
      */
     private static void warnAboutServerSettings(MinecraftServer server) {
         if (!server.usesAuthentication()) {
@@ -157,9 +157,9 @@ public final class XmcMod implements ModInitializer {
         int threshold = server.getCompressionThreshold();
         if (threshold >= 0 && threshold < 65536) {
             LOGGER.warn("XMC: network-compression-threshold is {}. The XMC client reads the compressed "
-                    + "framing (https://github.com/XTLS/Xray-core/pull/7402), but padding frames are "
-                    + "compressed away below 65536; use 65536 to keep padding and tunnel payloads "
-                    + "uncompressed, or -1 to disable compression.", threshold);
+                    + "framing and tunnel payloads are sent uncompressed, but padding frames are "
+                    + "compressed away below 65536; use 65536 to keep padding uncompressed, or -1 to "
+                    + "disable compression.", threshold);
         }
     }
 
