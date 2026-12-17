@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xmc.core.net.XmcCompression;
 
 /** Writes tunnel data packets with dataLength 0 instead of compressing them. */
 @Mixin(CompressionEncoder.class)
@@ -20,6 +21,7 @@ abstract class CompressionEncoderMixin {
         }
         VarInt.write(out, 0);
         out.writeBytes(in);
+        XmcCompression.setUncompressed(false);
         info.cancel();
     }
 }
