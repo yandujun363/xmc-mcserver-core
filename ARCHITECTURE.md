@@ -8,8 +8,9 @@
 
 端点上的内容模组不看：载荷按字节搬运，不解析、不分类（见下文[字节转发边界](#字节转发边界)）。
 
-登录、加密、Yggdrasil / 离线认证、白名单与封禁全部由 vanilla 负责；模组
-**没有 mixin**，不改任何 vanilla 代码路径，配置里没有密码、玩家档案或密钥派生。
+登录、加密、Yggdrasil / 离线认证、白名单与封禁全部由 vanilla 负责；模组唯一的
+mixin 只处理数据通道的压缩帧（见[压缩帧](#压缩帧)），配置里没有密码、玩家档案或
+密钥派生。
 
 通道名来自配置而不是写死在代码里：固定的默认值是链路上可识别的指纹，部署方可以
 同时替换两端的通道名。
@@ -98,6 +99,13 @@ padding 也不会被消费。所以 padding 的方向、时机完全由发送方
 这条边界也划出了红线：任何需要**解析**转发内容的改动（协议探测、按端口分流、
 内容过滤、按协议改 MTU）都会把这个性质弄没，加之前先想清楚。
 
+## 压缩帧
+
+服务端开启压缩时，出站数据通道载荷在 `CompressionEncoder` 中固定写成
+`dataLength=0` 的未压缩帧，跳过 zlib；`PacketEncoder` 只按载荷类型
+`XmcPayloads.Data` 打标记，padding 通道和普通流量仍按 vanilla 阈值编码。mixin
+只改出站编码，不动 `CompressionDecoder`、登录或协议解析。
+
 ## 为什么不接管 vanilla
 
 旧实现需要在 Login Ack 处拆掉 `splitter`/`decoder`，因为 padding 记录的长度
@@ -105,7 +113,7 @@ padding 也不会被消费。所以 padding 的方向、时机完全由发送方
 （[PR #7402](https://github.com/XTLS/Xray-core/pull/7402)，breaking、默认生效），
 padding 就是普通的 custom payload，vanilla 的管线保持原样：
 
-- 不需要 mixin，不需要 accessor；
+- 登录和帧解析不需要 mixin，不需要 accessor（压缩帧的 mixin 见上）；
 - 不需要 `FlowControlHandler` 处理、不需要手工恢复 autoRead；
 - 跨版本升级时只依赖两个通道 id（可配置）和 Configuration 状态本身。
 
@@ -113,9 +121,9 @@ padding 就是普通的 custom payload，vanilla 的管线保持原样：
 
 - `online-mode=true`：XMC 客户端要走 vanilla 的加密请求和 session join；
 - `network-compression-threshold=65536`（或 `-1`）：客户端已实现 `Set Compression`
-  （[PR #7402](https://github.com/XTLS/Xray-core/pull/7402)）。`65536` 让 padding
-  （≤32767）和数据通道载荷（≤24 KiB）保持未压缩，避免 zlib 把全零 padding 压到
-  几十字节；`-1` 完全关闭压缩。低于 `65536` 时登录仍然可用，但 padding 的 wire
+  （[PR #7402](https://github.com/XTLS/Xray-core/pull/7402)）。数据通道载荷由模组
+  固定为未压缩帧；`65536` 让 padding（≤32767）保持未压缩，避免 zlib 把全零 padding
+  压到几十字节；`-1` 完全关闭压缩。低于 `65536` 时登录仍然可用，但 padding 的 wire
   形状会失效；
 - `enforce-secure-profile=false`：Xray 客户端没有聊天签名密钥；
 - 连接停在 Configuration 状态，不进入 Play：不创建玩家实体、不占 online 计数，
@@ -135,4 +143,5 @@ padding 就是普通的 custom payload，vanilla 的管线保持原样：
     前置条件；
   - `session/XmcRuntime`：会话表；
   - `session/XmcSession`、`TunnelConnector`：padding、连接与转发；
-  - `padding/`：preset 数据（移植自 Xray-core，MPL-2.0）、turn 选择与分帧。
+  - `padding/`：preset 数据（移植自 Xray-core，MPL-2.0）、turn 选择与分帧；
+  - `mixin/`：数据通道的未压缩帧编码。

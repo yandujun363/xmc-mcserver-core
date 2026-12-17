@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "xmc.core.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "CompressionEncoderMixin",
+    "PacketEncoderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
