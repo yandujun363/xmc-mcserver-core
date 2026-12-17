@@ -1,6 +1,6 @@
 # xmc-mcserver-core
 
-XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Minecraft 26.3
+XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Minecraft 26.4
 服务端在 **25565 同一端口**上同时服务普通玩家和 Xray XMC 客户端。
 
 模组只注册两个 Configuration 状态通道（通道名可配置，默认 `xmc:data` / `xmc:pad`），
@@ -8,7 +8,7 @@ XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Mine
 有一个 mixin：数据通道载荷固定写成 `dataLength=0` 的未压缩帧，不经过 zlib。登录、
 加密、Yggdrasil / 离线认证、白名单与封禁全部由 vanilla 负责。
 
-> 协议版本：Minecraft **26.3 = 网络协议 777**。
+> 协议版本：Minecraft **26.4 = 网络协议 778**。
 >
 > 多版本分支（每个 MC 版本一个分支，独立构建）见 [VERSIONS.md](VERSIONS.md)。
 
@@ -16,7 +16,7 @@ XMC（Minecraft finalmask）服务端的 Fabric 模组：让一个真实的 Mine
 
 | 项目 | 取值 | 原因 |
 | --- | --- | --- |
-| `online-mode` | `true` | XMC 客户端要走 vanilla 的加密请求和 session join；离线模式没有加密请求 |
+| `online-mode` | `true` | XMC 客户端要走 vanilla 的 26.4 加密握手和 session join；离线模式没有加密握手 |
 | `network-compression-threshold` | `65536`（或 `-1`） | 数据通道载荷固定走 `dataLength=0`，不参与压缩；`65536` 让 padding（≤32767）保持未压缩，其他大包照常压缩；`-1` 完全关闭压缩 |
 | `enforce-secure-profile` | `false` | Xray 客户端没有聊天签名密钥 |
 
@@ -145,7 +145,7 @@ XMC_TEST_API=http://127.0.0.1:8080/api/yggdrasil \
 
 ## 已知限制
 
-- 只支持 26.3（协议 777）的预设 padding 数据；
+- 只支持 26.4（协议 778）的预设 padding 数据；
 - 通道名在启动时注册，修改后必须重启服务端；
 - 客户端不发 `SelectKnownPacks`，所以 vanilla 的 Registry 同步任务会一直挂着，
   连接停在 Configuration 状态（keep-alive 由 vanilla 维持，客户端照常回）；

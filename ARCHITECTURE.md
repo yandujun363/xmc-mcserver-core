@@ -15,17 +15,22 @@ mixin 只处理数据通道的压缩帧（见[压缩帧](#压缩帧)），配置
 通道名来自配置而不是写死在代码里：固定的默认值是链路上可识别的指纹，部署方可以
 同时替换两端的通道名。
 
-## 连接时序（协议 777）
+## 连接时序（协议 778）
 
 ```
-C -> S  Handshake        id 0x00  protocol=777, address, port, nextState=2
-C -> S  Login Start      id 0x00  username, uuid
-S -> C  Encryption Req   id 0x01  vanilla 自己的 RSA 公钥
-C -> S  Encryption Resp  id 0x01  encrypted(secret), encrypted(verifyToken)
-        * AES/CFB8；在线模式下 vanilla 通过 session server 的 hasJoined 校验
-S -> C  Login Success    id 0x02  uuid, username, properties
-C -> S  Login Ack        id 0x03  (无字段)
-        * 从这里开始全部是合法 Minecraft 帧
+C -> S  Handshake        id 0x00  protocol=778, address, port, nextState=2
+C -> S  Login Hello      id 0x00  username, uuid
+S -> C  Key              id 0x01  salt, serverId, serverKey(X25519), shouldAuthenticate
+C -> S  Key              id 0x01  clientKey(X25519), signature(HMAC-SHA256)
+        * 在线模式下 vanilla 通过 session server 的 hasJoined 校验
+        * X25519 + HKDF-SHA256；双向独立 AES-128/CFB8
+S -> C  Apply Options    id 0x06  options=0x01 (encryption)
+C -> S  Options Applied  id 0x05  (无字段，明文)
+S -> C  Setup Compression id 0x03 threshold（仅在启用压缩时）
+S -> C  Login Finished   id 0x02  profile, sessionId, options
+C -> S  Login Ack        id 0x03  (无字段；已加密、未压缩)
+        * 从这里开始全部是合法 Minecraft 帧，压缩按 options 的 0x02 位
+        * 离线模式跳过 Key / Apply Options / Options Applied
 C -> S  padding 通道     id 0x02  channel + padding 数据（vanilla 丢弃；默认 xmc:pad）
 S -> C  padding 通道     id 0x01  channel + padding 数据（客户端丢弃；默认 xmc:pad）
 C -> S  数据通道         id 0x02  channel + 数据通道字节（默认 xmc:data）
@@ -119,12 +124,11 @@ padding 就是普通的 custom payload，vanilla 的管线保持原样：
 
 ## 前置条件与副作用
 
-- `online-mode=true`：XMC 客户端要走 vanilla 的加密请求和 session join；
-- `network-compression-threshold=65536`（或 `-1`）：客户端已实现 `Set Compression`
-  （[PR #7402](https://github.com/XTLS/Xray-core/pull/7402)）。数据通道载荷由模组
-  固定为未压缩帧；`65536` 让 padding（≤32767）保持未压缩，避免 zlib 把全零 padding
-  压到几十字节；`-1` 完全关闭压缩。低于 `65536` 时登录仍然可用，但 padding 的 wire
-  形状会失效；
+- `online-mode=true`：XMC 客户端要走 vanilla 的 26.4 加密握手和 session join；
+- `network-compression-threshold=65536`（或 `-1`）：客户端需实现 26.4 的登录
+  options 确认和压缩帧。数据通道载荷由模组固定为未压缩帧；`65536` 让 padding
+  （≤32767）保持未压缩，避免 zlib 把全零 padding 压到几十字节；`-1` 完全关闭压缩。
+  低于 `65536` 时登录仍然可用，但 padding 的 wire 形状会失效；
 - `enforce-secure-profile=false`：Xray 客户端没有聊天签名密钥；
 - 连接停在 Configuration 状态，不进入 Play：不创建玩家实体、不占 online 计数，
   Registry 同步任务会一直等待（vanilla 的 keep-alive 正常维持连接）。
