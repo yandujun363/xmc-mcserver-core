@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xmc.core.net.XmcCompression;
 import xmc.lib.net.XmcPayloads;
 
 /** Marks tunnel data packets so the compression encoder can leave them raw. */
@@ -18,10 +19,5 @@ abstract class PacketEncoderMixin {
     private void xmc$markTunnelData(ChannelHandlerContext context, Packet<?> packet, ByteBuf out, CallbackInfo info) {
         XmcCompression.setUncompressed(packet instanceof ClientboundCustomPayloadPacket custom
                 && custom.payload() instanceof XmcPayloads.Data);
-    }
-
-    @Inject(method = "encode", at = @At("RETURN"))
-    private void xmc$clearTunnelData(ChannelHandlerContext context, Packet<?> packet, ByteBuf out, CallbackInfo info) {
-        XmcCompression.setUncompressed(false);
     }
 }
