@@ -148,4 +148,5 @@ padding 就是普通的 custom payload，vanilla 的管线保持原样：
   - `session/XmcRuntime`：会话表；
   - `session/XmcSession`、`TunnelConnector`：padding、连接与转发；
   - `padding/`：preset 数据（移植自 Xray-core，MPL-2.0）、turn 选择与分帧；
-  - `mixin/`：数据通道的未压缩帧编码。
+  - `mixin/`：数据通道的未压缩帧编码；
+  - `net/XmcCompression`：两个编码器之间的标记。
