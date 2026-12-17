@@ -123,20 +123,8 @@ Fabric 的 `PayloadTypeRegistry`：字符不合法会抛 `IdentifierException`�
 XMC_PROBE_DATA_CHANNEL=myxmc:stream XMC_PROBE_PADDING_CHANNEL=myxmc:noise ./gradlew probe
 ```
 
-在线模式可以用 `probeOnline` 完整模拟一次原版登录（Yggdrasil 认证 + session join +
-加密 + Configuration 握手），走的就是普通玩家的路径：
-
-```bash
-XMC_TEST_EMAIL=player@example.com XMC_TEST_PASSWORD=secret \
-XMC_TEST_API=http://127.0.0.1:8080/api/yggdrasil \
-  ./gradlew probeOnline
-```
-
 > 探针本身没有实现压缩：开发服务器请保持 `network-compression-threshold=-1`，
 > 否则探针会在 Login 阶段拒绝 `Set Compression`。上面的 `65536` 推荐值针对玩家部署。
->
-> 26.4 的登录改用 X25519 和 options 确认；`probeOnline` 仍是 26.3 的 RSA 流程，
-> 26.4 分支请用离线 probe 冒烟。
 
 ## 支持范围
 
