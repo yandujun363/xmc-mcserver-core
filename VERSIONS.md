@@ -11,6 +11,7 @@ Stonecutter 之类的前处理器，也不用把多版本塞进同一套源码�
 | 分支 | MC | 协议 | Fabric API | Fabric Loader | Loom | Java |
 | --- | --- | --- | --- | --- | --- | --- |
 | `master` | 26.1 | 775 | 0.145.1+26.1 | 0.20.1 | 1.19.4 | 25 |
+| `fabric/26.4` | 26.4 | 778 | 0.169.4+26.4 | 0.20.1 | 1.19.7 | 25 |
 | `fabric/26.3` | 26.3 | 777 | 0.166.2+26.3 | 0.20.1 | 1.19.4 | 25 |
 | `fabric/26.2` | 26.2 | 776 | 0.161.0+26.2 | 0.20.1 | 1.19.4 | 25 |
 | `fabric/26.1` | 26.1 | 775 | 0.145.1+26.1 | 0.20.1 | 1.19.4 | 25 |
@@ -24,8 +25,11 @@ Stonecutter 之类的前处理器，也不用把多版本塞进同一套源码�
 
 ### 1. 构建脚本
 
-- **26.x**：Loom 1.19.4，插件 id `net.fabricmc.fabric-loom`，沿用默认的 official
-  映射，依赖写 `implementation`。
+- **26.x**：Loom 1.19.4（26.4 用 1.19.7），插件 id `net.fabricmc.fabric-loom`，
+  沿用默认的 official 映射，依赖写 `implementation`。
+
+  26.4 的库元数据需要 Loom 1.19.7，1.19.4 会在配置阶段抛
+  `NumberFormatException`。
 - **1.21.x**：Loom 1.13.6，插件 id `fabric-loom`，必须显式
   `mappings loom.officialMojangMappings()`，依赖写 `modImplementation`。
   旧版 Loom 没有 plugin marker，`settings.gradle` 里用 `resolutionStrategy`
@@ -37,7 +41,7 @@ Stonecutter 之类的前处理器，也不用把多版本塞进同一套源码�
 
 ### 2. 源码
 
-只有 `lib/java/xmc/lib/net/` 按版本分叉：
+只有 `lib/java/xmc/lib/net/` 与 `src/main/resources/xmc.mixins.json` 按版本分叉：
 
 | 符号 | 26.x | 1.21.x |
 | --- | --- | --- |
@@ -45,6 +49,7 @@ Stonecutter 之类的前处理器，也不用把多版本塞进同一套源码�
 | 配置阶段回调取监听器 | `Context#packetListener()` | `Context#networkHandler()` |
 | 资源标识符 | `net.minecraft.resources.Identifier` | `ResourceLocation`（≤1.21.10），`Identifier`（1.21.11 起两者都有） |
 | 玩家档案名字 | `GameProfile#name()`（authlib 7+） | `GameProfile#getName()`（authlib 6.x，≤1.21.8） |
+| mixin 兼容级别 | `JAVA_25` | `JAVA_21` |
 
 `core/`、`config/` 以及 `src/test/` 在各分支保持一致。
 
@@ -57,8 +62,8 @@ Stonecutter 之类的前处理器，也不用把多版本塞进同一套源码�
 
 1. 业务逻辑（`core/`、`config/`、`padding/`、`src/test/`）先落 `master`。
 2. 再 `git cherry-pick <sha>` 到各版本分支。冲突只可能出现在
-   `build.gradle`、`settings.gradle`、`gradle.properties`、`fabric.mod.json`
-   和 `lib/java/xmc/lib/net/` 下的文件。
+   `build.gradle`、`settings.gradle`、`gradle.properties`、`fabric.mod.json`、
+   `src/main/resources/xmc.mixins.json` 和 `lib/java/xmc/lib/net/` 下的文件。
 3. 新版本发布时：从最接近的分支拉出新分支（26.x 从 26.x 拉，1.21.x 从 1.21.x 拉），
    改版本号与协议号，构建 + 冒烟通过后提交。
 
